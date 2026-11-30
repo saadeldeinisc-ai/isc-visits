@@ -1,0 +1,650 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ISC الزيارات">
+<meta name="application-name" content="ISC الزيارات">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<title>شركة ISC التجارية — الزيارات اليومية</title>
+<style>
+  :root {
+    --navy: #0f172a; --slate: #1e293b; --bg: #f1f5f9; --card: #ffffff;
+    --blue: #0284c7; --green: #059669; --teal: #0d9488; --indigo: #4f46e5;
+    --amber: #d97706; --red: #dc2626; --border: #cbd5e1; --text: #0f172a; --muted: #64748b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text); direction: rtl; }
+
+  .login-screen {
+    position: fixed; inset: 0; z-index: 999;
+    background: linear-gradient(145deg, #0f172a 0%, #1e293b 60%, #0f172a 100%);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .login-screen.hidden { display: none; }
+  .login-box {
+    width: 100%; max-width: 390px; background: #fff; border-radius: 18px;
+    padding: 24px 20px; box-shadow: 0 18px 45px rgba(0,0,0,0.45); text-align: center;
+  }
+  .app-icon-img { width: 74px; height: 74px; border-radius: 18px; margin-bottom: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .login-title { font-size: 20px; font-weight: 800; color: var(--navy); }
+  .login-sub { font-size: 12.5px; color: var(--muted); margin: 4px 0 16px 0; font-weight: 600; }
+  .l-input {
+    width: 100%; padding: 11px 13px; border: 2px solid var(--border); border-radius: 10px;
+    font-size: 14.5px; font-family: inherit; outline: none; margin-bottom: 9px; text-align: right;
+  }
+  .l-input:focus { border-color: var(--blue); }
+  .l-input-code { border-color: #f59e0b; background: #fffbeb; text-align: center; font-weight: 800; letter-spacing: 2px; }
+  .l-err { color: var(--red); font-size: 13px; font-weight: 700; min-height: 20px; margin-bottom: 8px; }
+  .l-btn {
+    width: 100%; padding: 13px; border: none; border-radius: 10px; background: var(--blue);
+    color: #fff; font-size: 15px; font-weight: 800; font-family: inherit; cursor: pointer;
+  }
+  .l-btn:disabled { opacity: 0.6; }
+  .dev-id-tag { margin-top: 12px; font-size: 11px; color: var(--muted); direction: ltr; }
+
+  #appWrapper { display: none; padding-bottom: 84px; }
+  #appWrapper.visible { display: block; }
+
+  .topbar { background: linear-gradient(135deg, var(--navy), var(--slate)); color: #fff; padding: 12px 14px; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 10px rgba(0,0,0,0.18); }
+  .topbar-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .wh-title { font-size: 16.5px; font-weight: 800; }
+  .top-btns { display: flex; gap: 6px; align-items: center; }
+  .pill-btn { border: none; border-radius: 99px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit; color: #fff; }
+  .pill-sync { background: var(--teal); }
+  .pill-out { background: rgba(220,38,38,0.85); }
+  .rep-meta { font-size: 12px; color: #cbd5e1; margin-top: 5px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .rep-meta b { color: #38bdf8; }
+  .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 4px; }
+  .dot-on { background: #22c55e; } .dot-off { background: #f59e0b; }
+
+  .msg-banner { margin: 8px 12px 0 12px; padding: 10px 12px; border-radius: 10px; background: #e0f2fe; border: 1px solid #38bdf8; color: #0369a1; font-size: 13px; font-weight: 700; display: none; }
+  .warn-banner { margin: 8px 12px 0 12px; padding: 10px 12px; border-radius: 10px; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e; font-size: 12.5px; font-weight: 700; display: none; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 12px 4px 12px; }
+  .kpi { border-radius: 10px; padding: 8px 4px; text-align: center; color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+  .kpi .lbl { font-size: 10.5px; opacity: 0.92; }
+  .kpi .val { font-size: 14.5px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi-blue { background: #1e3a8a; } .kpi-green { background: var(--green); } .kpi-teal { background: var(--teal); } .kpi-amber { background: var(--amber); }
+
+  .controls { padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .input, .select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; font-family: inherit; background: #fff; }
+  .filter-row { display: grid; grid-template-columns: 1.2fr 1fr; gap: 6px; }
+
+  .c-filter-btn {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 2px solid var(--amber);
+    background: #fffbeb; color: #92400e; font-size: 14px; font-weight: 800;
+    font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .c-filter-btn.active { background: var(--amber); color: #fff; }
+
+  .list { padding: 4px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .p-card { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid var(--border); border-right: 5px solid var(--amber); box-shadow: 0 1px 4px rgba(15,23,42,0.06); }
+  .p-card.active { border-right-color: var(--green); background: #f0fdf4; }
+  .p-card.locked { border-right-color: #94a3b8; background: #e2e8f0; opacity: 0.72; }
+  .p-card.dirty { box-shadow: 0 0 0 2px #38bdf8; }
+  .p-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .p-name-wrap { display: flex; align-items: center; gap: 6px; flex: 1; flex-wrap: wrap; }
+  .p-name { font-size: 16px; font-weight: 800; color: var(--navy); }
+  .edit-name-btn {
+    border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 6px;
+    padding: 2px 7px; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .p-reg { font-size: 12px; font-weight: 700; background: #e2e8f0; color: var(--slate); padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+  .p-addr { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .lock-badge { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: #cbd5e1; color: #334155; font-size: 12.5px; font-weight: 700; text-align: center; }
+
+  .visit-order-row { display: grid; grid-template-columns: 1.35fr 1fr; gap: 6px; margin-top: 10px; }
+  .visit-btn {
+    padding: 10px 8px; border-radius: 9px; border: 2px solid var(--teal);
+    background: #f0fdfa; color: #0f766e; font-size: 13.5px; font-weight: 800;
+    font-family: inherit; cursor: pointer; text-align: center;
+  }
+  .visit-btn.visited { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .order-btn {
+    padding: 10px 8px; border-radius: 9px; border: none;
+    background: var(--indigo); color: #fff; font-size: 13.5px; font-weight: 800;
+    font-family: inherit; cursor: pointer; text-align: center;
+  }
+
+  .row-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .tog-btn { padding: 8px; border-radius: 8px; border: 1.5px solid var(--border); background: #fff; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer; color: var(--slate); }
+  .tog-btn.on-act { background: var(--green); color: #fff; border-color: var(--green); }
+  .tog-btn.on-inact { background: var(--red); color: #fff; border-color: var(--red); }
+
+  .tier-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .tier-btn { padding: 7px 4px; border-radius: 8px; border: 1.5px solid var(--border); background: #fff; font-size: 13px; font-weight: 800; cursor: pointer; color: var(--slate); }
+  .tier-btn.sel { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .tier-btn.sel-c { background: var(--amber); color: #fff; border-color: var(--amber); }
+
+  .note-input { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; }
+  .meta-foot { margin-top: 6px; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .pending-tag { color: var(--blue); font-weight: 700; }
+
+  .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); padding: 10px 12px; display: flex; gap: 8px; z-index: 60; box-shadow: 0 -2px 10px rgba(0,0,0,0.08); }
+  .btn { flex: 1; border: none; border-radius: 10px; padding: 12px; font-size: 14px; font-weight: 800; font-family: inherit; cursor: pointer; color: #fff; }
+  .btn-sync-big { background: var(--green); }
+  .btn-sync-big:disabled { opacity: 0.6; }
+
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.72); z-index: 250; align-items: center; justify-content: center; padding: 12px; }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; width: 100%; max-width: 460px; border-radius: 16px; padding: 16px; box-shadow: 0 15px 40px rgba(0,0,0,0.35); max-height: 92vh; overflow-y: auto; }
+  .modal h3 { margin: 0 0 10px 0; font-size: 16.5px; color: var(--navy); border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; color: var(--slate); }
+
+  .item-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #f8fafc; }
+  .item-card.selected { border-color: var(--teal); background: #f0fdfa; }
+  .item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 800; color: var(--navy); font-size: 14px; }
+  .item-meta { font-size: 11.5px; color: #475569; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .quota-pill { background: #fef3c7; color: #92400e; padding: 2px 7px; border-radius: 99px; font-weight: 800; }
+  .item-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .item-inputs input { padding: 7px 8px; border: 1px solid #94a3b8; border-radius: 7px; font-size: 13px; font-family: inherit; background: #fff; }
+
+  .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .empty-box { text-align: center; padding: 32px 16px; color: var(--muted); font-weight: 700; }
+  .toast { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 9px 18px; border-radius: 99px; font-size: 13px; font-weight: 700; display: none; z-index: 300; text-align: center; }
+
+  .view-toggle-bar { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+  .view-toggle-btns { display:flex; gap:5px; }
+  .v-btn { border:1px solid #cbd5e1; background:#f8fafc; color:#334155; border-radius:8px; padding:5px 10px; font-size:12px; font-weight:800; cursor:pointer; font-family:inherit; }
+  .v-btn.active { background:#0284c7; color:#fff; border-color:#0284c7; }
+  .items-grid { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; }
+  .items-list { display:flex; flex-direction:column; gap:8px; }
+  .prod-img-box { width:100%; height:92px; border-radius:8px; background:#f8fafc; border:1px solid #e2e8f0; display:flex; align-items:center; justify-content:center; overflow:hidden; margin-bottom:6px; }
+  .prod-img-box img { width:100%; height:100%; object-fit:contain; background:#fff; }
+  .prod-thumb-sm { width:52px; height:52px; min-width:52px; border-radius:8px; background:#f8fafc; border:1px solid #e2e8f0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .prod-thumb-sm img { width:100%; height:100%; object-fit:contain; background:#fff; }
+  .offer-badge-prominent { display:inline-block; background:#dcfce7; color:#166534; border:1px solid #86efac; padding:2px 7px; border-radius:99px; font-size:11px; font-weight:800; margin-top:3px; }
+  .items-grid .item-card { display:flex; flex-direction:column; justify-content:space-between; padding:8px; }
+  .items-grid .item-inputs { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:6px; }
+  .items-grid .item-inputs input { width:100%; padding:5px 6px; font-size:12px; }
+
+
+  /* تحسينات iOS / iPhone (النوتش والشريط السفلي) */
+  html, body { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
+  .login-screen {
+    padding-top: calc(20px + env(safe-area-inset-top));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+  .topbar {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  .bottom-bar {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+  #appWrapper {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .toast {
+    top: calc(76px + env(safe-area-inset-top));
+  }
+  input, select, textarea { font-size: 16px; }
+
+</style>
+</head>
+<body>
+
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <img src="./icon-192.png" class="app-icon-img" alt="الزيارات اليومية">
+    <div style="display:inline-flex;align-items:center;gap:6px;margin-bottom:4px;"><span style="display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;border-radius:8px;background:linear-gradient(135deg,#0f172a 0%,#0284c7 100%);color:#fff;font-weight:900;font-size:12px;letter-spacing:1.2px;border:1px solid #38bdf8;">ISC</span><span class="login-title">شركة ISC التجارية</span></div>
+    <div class="login-sub">نظام الزيارات اليومية — تفعيل الموبايل والمزامنة</div>
+    <input type="text" id="inpRepName" class="l-input" placeholder="اسم المندوب">
+    <input type="password" id="inpRepPass" class="l-input" placeholder="كلمة مرور المندوب">
+    <input type="text" id="inpActCode" class="l-input l-input-code" placeholder="كود تفعيل الموبايل (من الإدارة)" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="l-err" id="loginErr"></div>
+    <button class="l-btn" id="btnLogin" onclick="doLogin()">تفعيل الجهاز والدخول</button>
+    <div class="dev-id-tag" id="devIdTag"></div>
+  </div>
+</div>
+
+<div id="appWrapper">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="display:inline-flex;align-items:center;justify-content:center;padding:3px 9px;border-radius:8px;background:linear-gradient(135deg,#0f172a 0%,#0284c7 100%);color:#fff;font-weight:900;font-size:12px;letter-spacing:1.2px;border:1px solid #38bdf8;">ISC</span>
+          <span class="wh-title" style="font-size:15px;">شركة ISC التجارية</span>
+        </div>
+        <div id="whName" style="font-size:12px;color:#38bdf8;font-weight:700;"></div>
+      </div>
+      <div class="top-btns">
+        <button class="pill-btn pill-sync" onclick="syncWithServer(false)">🔄 مزامنة</button>
+        <button class="pill-btn pill-out" onclick="logoutRep()">خروج</button>
+      </div>
+    </div>
+    <div class="rep-meta">
+      <span>المندوب: <b id="repNameLbl"></b></span>
+      <span>الشهر: <b id="monthLbl"></b></span>
+      <span id="connStatus"><span class="status-dot dot-on"></span>متصل</span>
+    </div>
+  </div>
+
+  <div class="msg-banner" id="dailyMsgBanner"></div>
+  <div class="warn-banner" id="warnBanner"></div>
+
+  <div class="kpi-grid">
+    <div class="kpi kpi-blue"><div class="lbl">الإجمالي</div><div class="val" id="kTotal">0</div></div>
+    <div class="kpi kpi-teal"><div class="lbl">الزيارات</div><div class="val" id="kVisited">0</div></div>
+    <div class="kpi kpi-green"><div class="lbl">المفعل (%)</div><div class="val" id="kActive">0</div></div>
+    <div class="kpi kpi-amber"><div class="lbl">للمزامنة</div><div class="val" id="kPending">0</div></div>
+  </div>
+
+  <div class="controls">
+    <button class="c-filter-btn" id="btnOnlyC" onclick="toggleOnlyC()">🎯 إظهار صيادلة الـ C فقط للتفعيل</button>
+    <input type="text" id="searchBox" class="input" placeholder="ابحث باسم الصيدلية أو العنوان أو المنطقة..." oninput="renderList()">
+    <div class="filter-row">
+      <select id="regionFilter" class="select" onchange="renderList()"></select>
+      <select id="statusFilter" class="select" onchange="renderList()">
+        <option value="all">الحالة: الكل</option>
+        <option value="visited">تمت زيارتها فقط</option>
+        <option value="not_visited">لم تُزر بعد</option>
+        <option value="active">المفعلة فقط</option>
+        <option value="inactive">غير المفعلة فقط</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="list" id="cardsList"></div>
+
+  <div class="bottom-bar">
+    <button class="btn btn-sync-big" id="btnBottomSync" onclick="syncWithServer(false)">☁️ حفظ ومزامنة الزيارات والطلبيات</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="orderModal">
+  <div class="modal">
+    <h3>📦 إنشاء طلبية من أصناف الشركة / الوكالة</h3>
+    <div class="field">
+      <label>الصيدلية والمنطقة:</label>
+      <input type="text" id="ordPharmTitle" class="input" readonly style="background:#f1f5f9;font-weight:800;">
+    </div>
+    <div class="field">
+      <label>اختر الشركة / الوكالة:</label>
+      <select id="ordWarehouse" class="select" onchange="renderCompanyItemsForOrder()"></select>
+    </div>
+    <div class="field">
+      <div class="view-toggle-bar">
+        <label style="margin:0;">أصناف الجهة والعرض المتوفر حالياً:</label>
+        <div class="view-toggle-btns">
+          <button type="button" class="v-btn active" id="btnViewGrid" onclick="setOrderViewMode('grid')">⊞ شبكة مربعات</button>
+          <button type="button" class="v-btn" id="btnViewList" onclick="setOrderViewMode('list')">☰ قائمة</button>
+        </div>
+      </div>
+      <div id="ordItemsContainer" class="items-grid"></div>
+    </div>
+    <div class="field">
+      <label>ملاحظات إضافية للطلبية (اختياري):</label>
+      <input type="text" id="ordNotes" class="input" placeholder="مثال: تسليم صباحي / نقدي">
+    </div>
+    <div class="modal-btns">
+      <button class="btn" style="background:#059669;" onclick="submitOrder(true)">📲 حفظ وإرسال للواتساب</button>
+      <button class="btn" style="background:#4f46e5;" onclick="submitOrder(false)">☁️ حفظ للسحابة فقط</button>
+    </div>
+    <button class="btn" style="width:100%;margin-top:8px;background:#64748b;" onclick="closeOrderModal()">إلغاء</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbxXX-qw_H4-hb4zmgDQ5uca_r2JXRA0z-w-ft6g59msv8DYcDo1LIzjtihgG-keDBy_/exec";
+const DAYS_AR = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+let onlyCFilter = false, currentOrderPharmIdx = -1;
+
+let state = {
+  repName: "", password: "", activationCode: "",
+  settings: { warehouse_name: "", active_month: "2026-12", daily_message: "", warehouses: [] },
+  repConfig: { lock_mode: "lock", allow_add: false, require_gps: true },
+  schedules: {}, pharmacies: [], products: [], pendingMap: {}, pendingOrders: [], serverTime: "", clockTampered: false
+};
+
+function getDeviceId() {
+  let id = localStorage.getItem("ISC_DEVICE_ID");
+  if (!id) { id = "DEV-" + Math.random().toString(36).substring(2, 8).toUpperCase() + "-" + Date.now().toString(36).toUpperCase(); localStorage.setItem("ISC_DEVICE_ID", id); }
+  return id;
+}
+function pad2(n) { return n < 10 ? "0" + n : String(n); }
+function localIsoNow() { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; }
+function fmtInt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function normAr(s) { return String(s || "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, "").trim(); }
+function escHtml(s) { return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function showToast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(window._tTimer); window._tTimer = setTimeout(() => { t.style.display = "none"; }, 2600); }
+function saveLocalCache() { try { localStorage.setItem("ISC_CLOUD_STATE_V5", JSON.stringify(state)); } catch (e) {} }
+function loadLocalCache() { try { const raw = localStorage.getItem("ISC_CLOUD_STATE_V5"); if (raw) { const parsed = JSON.parse(raw); if (parsed && parsed.repName) { state = Object.assign(state, parsed); return true; } } } catch (e) {} return false; }
+function checkClockTampering(serverTimeStr) { if (!serverTimeStr) return false; const p = serverTimeStr.split(/[- :]/); if (p.length < 6) return false; const srv = new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2]), parseInt(p[3]), parseInt(p[4]), parseInt(p[5])); return (Math.abs(Date.now() - srv.getTime()) / 3600000) > 12; }
+function getEffectiveDate() { if (state.serverTime) { const p = state.serverTime.split(/[- :]/); if (p.length >= 3) return new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2])); } return new Date(); }
+
+function isRegionAllowedToday(regionName) {
+  if (state.clockTampered) return false;
+  const mode = state.repConfig.lock_mode || "lock";
+  if (mode === "open") return true;
+  const sched = (state.schedules[regionName] || "").trim();
+  if (!sched || sched === "مفتوح دائماً" || sched === "قائمة C") return true;
+  const eff = getEffectiveDate(), todayNorm = normAr(DAYS_AR[eff.getDay()]), todayNum = eff.getDate();
+  for (const tok of sched.split(/[,،\-\/\s]+/).filter(Boolean)) {
+    if (normAr(tok) === todayNorm) return true;
+    const num = parseInt(tok, 10); if (!isNaN(num) && num === todayNum) return true;
+  }
+  return false;
+}
+
+function toggleOnlyC() {
+  onlyCFilter = !onlyCFilter;
+  const btn = document.getElementById("btnOnlyC");
+  btn.classList.toggle("active", onlyCFilter);
+  btn.textContent = onlyCFilter ? "✔ عرض صيادلة الـ C فقط (اضغط لعرض الكل)" : "🎯 إظهار صيادلة الـ C فقط للتفعيل";
+  renderList();
+}
+
+async function doLogin() {
+  const repName = document.getElementById("inpRepName").value.trim(), pass = document.getElementById("inpRepPass").value.trim(), actCode = document.getElementById("inpActCode").value.trim();
+  const errEl = document.getElementById("loginErr"), btn = document.getElementById("btnLogin");
+  if (!repName || !pass) { errEl.textContent = "أدخل اسم المندوب وكلمة المرور"; return; }
+  errEl.textContent = ""; btn.disabled = true; btn.textContent = "جاري التحقق وتفعيل الجهاز...";
+  state.repName = repName; state.password = pass; state.activationCode = actCode;
+  const ok = await syncWithServer(true);
+  btn.disabled = false; btn.textContent = "تفعيل الجهاز والدخول";
+  if (ok) { document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appWrapper").classList.add("visible"); }
+}
+
+async function syncWithServer(isLogin) {
+  const btnB = document.getElementById("btnBottomSync");
+  if (btnB) { btnB.disabled = true; btnB.textContent = "جاري المزامنة..."; }
+  const updates = Object.values(state.pendingMap || {}), newOrders = state.pendingOrders || [];
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "rep_sync", rep_name: state.repName, password: state.password, activation_code: state.activationCode, device_id: getDeviceId(), updates, new_orders: newOrders })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      if (["STOPPED", "DEVICE_LOCKED", "BAD_AUTH", "BAD_ACTIVATION_CODE", "NO_ACTIVATION_CODE"].includes(data.code)) {
+        if (!isLogin) { alert(data.message); logoutRep(true); } else { document.getElementById("loginErr").textContent = data.message; }
+      } else showToast(data.message || "خطأ في المزامنة");
+      if (btnB) { btnB.disabled = false; btnB.textContent = "☁️ حفظ ومزامنة الزيارات والطلبيات"; }
+      return false;
+    }
+    state.settings = Object.assign(state.settings, data.settings || {});
+    state.repConfig = data.rep_config || state.repConfig;
+    state.schedules = data.schedules || {};
+    state.pharmacies = data.pharmacies || [];
+    state.products = data.products || [];
+    state.serverTime = data.server_time || "";
+    state.clockTampered = checkClockTampering(state.serverTime);
+    state.pendingMap = {}; state.pendingOrders = [];
+    saveLocalCache(); applyUiFromState();
+    showToast((updates.length + newOrders.length) > 0 ? "تمت مزامنة الزيارات والطلبيات والحصص بنجاح" : "تم التحديث من الإدارة بنجاح");
+    if (btnB) { btnB.disabled = false; btnB.textContent = "☁️ حفظ ومزامنة الزيارات والطلبيات"; }
+    return true;
+  } catch (e) {
+    if (isLogin) document.getElementById("loginErr").textContent = "تعذر الاتصال بالسيرفر، تأكد من وجود إنترنت عند التفعيل.";
+    else showToast("لا يوجد إنترنت — التعديلات محفوظة محلياً وستُرفع لاحقاً");
+    updateConnIndicator();
+    if (btnB) { btnB.disabled = false; btnB.textContent = "☁️ حفظ ومزامنة الزيارات والطلبيات"; }
+    return false;
+  }
+}
+
+function logoutRep(force) {
+  if (!force && (Object.keys(state.pendingMap || {}).length > 0 || (state.pendingOrders || []).length > 0)) {
+    if (!confirm("يوجد تعديلات أو طلبيات لم تتم مزامنتها بعد! هل تريد الخروج رغم ذلك؟")) return;
+  }
+  localStorage.removeItem("ISC_CLOUD_STATE_V5");
+  state.repName = ""; state.password = ""; state.pharmacies = []; state.pendingMap = {}; state.pendingOrders = [];
+  document.getElementById("appWrapper").classList.remove("visible"); document.getElementById("loginScreen").classList.remove("hidden"); document.getElementById("inpRepPass").value = "";
+}
+
+function updateConnIndicator() {
+  const el = document.getElementById("connStatus");
+  el.innerHTML = navigator.onLine ? `<span class="status-dot dot-on"></span>متصل` : `<span class="status-dot dot-off"></span>بدون إنترنت (محلي)`;
+}
+
+function applyUiFromState() {
+  document.getElementById("whName").textContent = state.settings.warehouse_name ? ("المستودع: " + state.settings.warehouse_name) : "";
+  document.getElementById("repNameLbl").textContent = state.repName;
+  document.getElementById("monthLbl").textContent = state.settings.active_month || "";
+  updateConnIndicator();
+  const msgEl = document.getElementById("dailyMsgBanner");
+  if (state.settings.daily_message) { msgEl.style.display = "block"; msgEl.textContent = "📢 رسالة الإدارة: " + state.settings.daily_message; } else msgEl.style.display = "none";
+  populateRegions(); renderList();
+}
+
+function populateRegions() {
+  const sel = document.getElementById("regionFilter"), cur = sel.value || "all", counts = {}, mode = state.repConfig.lock_mode || "lock";
+  state.pharmacies.forEach(p => { const r = p.region_name || "غير محدد"; if (mode === "hide" && !isRegionAllowedToday(r)) return; counts[r] = (counts[r] || 0) + 1; });
+  const regs = Object.keys(counts).sort((a, b) => a.localeCompare(b, "ar"));
+  let visTot = 0; regs.forEach(r => visTot += counts[r]);
+  sel.innerHTML = `<option value="all">كل المناطق (${fmtInt(visTot)})</option>` + regs.map(r => `<option value="${escHtml(r)}">${escHtml(r)} (${fmtInt(counts[r])})</option>`).join("");
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+
+function updateKpis() {
+  let tot = state.pharmacies.length, act = 0, visCount = 0;
+  state.pharmacies.forEach(p => { if (p.is_active) act++; if (p.visited) visCount++; });
+  const pct = tot > 0 ? ((act / tot) * 100).toFixed(1) : "0.0";
+  const pend = Object.keys(state.pendingMap || {}).length + (state.pendingOrders || []).length;
+  document.getElementById("kTotal").textContent = fmtInt(tot); document.getElementById("kVisited").textContent = fmtInt(visCount);
+  document.getElementById("kActive").textContent = fmtInt(act) + " (" + pct + "%)"; document.getElementById("kPending").textContent = fmtInt(pend);
+}
+
+function renderList() {
+  updateKpis();
+  const q = (document.getElementById("searchBox").value || "").trim(), rf = document.getElementById("regionFilter").value, sf = document.getElementById("statusFilter").value, mode = state.repConfig.lock_mode || "lock";
+  const warn = document.getElementById("warnBanner");
+  if (state.clockTampered) { warn.style.display = "block"; warn.textContent = "⚠️ تم اكتشاف فرق كبير بين ساعة الموبايل وتوقيت السيرفر. اضبط التاريخ والوقت تلقائياً ثم اضغط مزامنة."; } else warn.style.display = "none";
+
+  const filtered = [];
+  state.pharmacies.forEach((p, idx) => {
+    const reg = p.region_name || "غير محدد", sched = (state.schedules[reg] || "").trim(), allowed = isRegionAllowedToday(reg);
+    if (!allowed && mode === "hide") return;
+    if (onlyCFilter && String(p.tier || "C") !== "C" && sched !== "قائمة C") return;
+    if (rf !== "all" && reg !== rf) return;
+    if (sf === "visited" && !p.visited) return; if (sf === "not_visited" && p.visited) return;
+    if (sf === "active" && !p.is_active) return; if (sf === "inactive" && p.is_active) return;
+    if (q && !(p.pharmacy_name + " " + p.address + " " + reg).includes(q)) return;
+    filtered.push({ p, idx, allowed });
+  });
+
+  const container = document.getElementById("cardsList");
+  if (filtered.length === 0) { container.innerHTML = `<div class="empty-box">لا توجد صيدليات مطابقة للفلتر الحالي</div>`; return; }
+
+  container.innerHTML = filtered.map(({ p, idx, allowed }) => {
+    const sched = state.schedules[p.region_name || "غير محدد"] || "", isDirty = Boolean(state.pendingMap[String(p.id)]);
+    if (!allowed) {
+      return `<div class="p-card locked"><div class="p-head"><div class="p-name">${escHtml(p.pharmacy_name)}</div><div class="p-reg">${escHtml(p.region_name)}</div></div>${p.address ? `<div class="p-addr">${escHtml(p.address)}</div>` : ''}<div class="lock-badge">🔒 مغلق اليوم — موعد الزيارة: ${escHtml(sched || 'غير محدد')}</div></div>`;
+    }
+    return `<div class="p-card ${p.is_active ? 'active' : ''} ${isDirty ? 'dirty' : ''}">
+      <div class="p-head"><div class="p-name-wrap"><div class="p-name">${escHtml(p.pharmacy_name)}</div><button class="edit-name-btn" onclick="editPharmName(${idx})">✏️ تعديل الاسم</button></div><div class="p-reg">${escHtml(p.region_name)}</div></div>
+      ${p.address ? `<div class="p-addr">${escHtml(p.address)}</div>` : ''}
+      <div class="visit-order-row"><button class="visit-btn ${p.visited ? 'visited' : ''}" onclick="toggleVisit(${idx})">${p.visited ? `✔ تمت الزيارة (${escHtml(p.visit_timestamp || '')})` : `📍 تسجيل زيارة اليوم`}</button><button class="order-btn" onclick="openOrderModal(${idx})">📦 إنشاء طلبية</button></div>
+      <div class="row-toggles"><button class="tog-btn ${p.is_active ? 'on-act' : ''}" onclick="modifyPharm(${idx}, {is_active: true}, true)">✔ مفعل</button><button class="tog-btn ${!p.is_active ? 'on-inact' : ''}" onclick="modifyPharm(${idx}, {is_active: false}, false)">✘ غير مفعل</button></div>
+      <div class="tier-row"><button class="tier-btn ${p.tier === 'A+' ? 'sel' : ''}" onclick="modifyPharm(${idx}, {tier: 'A+'}, false)">A+</button><button class="tier-btn ${p.tier === 'A' ? 'sel' : ''}" onclick="modifyPharm(${idx}, {tier: 'A'}, false)">A</button><button class="tier-btn ${p.tier === 'B' ? 'sel' : ''}" onclick="modifyPharm(${idx}, {tier: 'B'}, false)">B</button><button class="tier-btn ${p.tier === 'C' ? 'sel-c' : ''}" onclick="modifyPharm(${idx}, {tier: 'C'}, false)">C</button></div>
+      <input type="text" class="note-input" value="${escHtml(p.notes || '')}" placeholder="ملاحظات الزيارة..." onchange="modifyPharm(${idx}, {notes: this.value}, false)">
+      <div class="meta-foot"><span class="pending-tag">${isDirty ? '● محفوظ محلياً (بانتظار المزامنة)' : '✓ متزامن'}</span><span style="direction:ltr;">${escHtml(p.visit_timestamp || p.server_updated_at || '')}</span></div>
+    </div>`;
+  }).join("");
+}
+
+function toggleVisit(idx) {
+  const next = !Boolean(state.pharmacies[idx].visited);
+  modifyPharm(idx, { visited: next, visit_timestamp: next ? localIsoNow() : "" }, next);
+  showToast(next ? "تم تسجيل زيارة الصيدلية بالوقت والموقع" : "تم إلغاء علامة الزيارة");
+}
+function editPharmName(idx) {
+  const cur = state.pharmacies[idx].pharmacy_name || "", updated = prompt("تعديل اسم الصيدلي / الصيدلية:", cur);
+  if (updated !== null && updated.trim() && updated.trim() !== cur) { modifyPharm(idx, { pharmacy_name: updated.trim() }, false); showToast("تم تعديل الاسم"); }
+}
+function modifyPharm(idx, changes, captureGps) {
+  const p = state.pharmacies[idx]; Object.assign(p, changes);
+  const entry = state.pendingMap[String(p.id)] || { id: p.id, pharmacy_name: p.pharmacy_name, is_active: p.is_active, tier: p.tier, notes: p.notes, visited: Boolean(p.visited), visit_timestamp: p.visit_timestamp || "", gps_lat: "", gps_lng: "" };
+  entry.pharmacy_name = p.pharmacy_name; entry.is_active = p.is_active; entry.tier = p.tier; entry.notes = p.notes; entry.visited = Boolean(p.visited); entry.visit_timestamp = p.visit_timestamp || "";
+  state.pendingMap[String(p.id)] = entry; saveLocalCache(); renderList();
+  if (captureGps && state.repConfig.require_gps && navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => { entry.gps_lat = pos.coords.latitude.toFixed(6); entry.gps_lng = pos.coords.longitude.toFixed(6); state.pendingMap[String(p.id)] = entry; saveLocalCache(); }, () => {}, { enableHighAccuracy: true, timeout: 6000 });
+  }
+}
+
+let orderViewMode = localStorage.getItem("ISC_ORD_VIEW") || "grid";
+
+function setOrderViewMode(mode) {
+  orderViewMode = mode;
+  localStorage.setItem("ISC_ORD_VIEW", mode);
+  document.getElementById("btnViewGrid").classList.toggle("active", mode === "grid");
+  document.getElementById("btnViewList").classList.toggle("active", mode === "list");
+  renderCompanyItemsForOrder();
+}
+
+function openOrderModal(idx) {
+  currentOrderPharmIdx = idx; const p = state.pharmacies[idx];
+  document.getElementById("ordPharmTitle").value = `${p.pharmacy_name} — (${p.region_name})`;
+  const prodCompanies = [...new Set((state.products || []).map(x => x.company_name).filter(Boolean))];
+  const whList = (state.settings.warehouses && state.settings.warehouses.length > 0) ? state.settings.warehouses : [];
+  const allOpts = [...new Set([...whList, ...prodCompanies])];
+  const sel = document.getElementById("ordWarehouse");
+  if (allOpts.length === 0) {
+    sel.innerHTML = `<option value="">— لا توجد شركات أو وكالات مفعلة حالياً —</option>`;
+  } else {
+    sel.innerHTML = allOpts.map(w => `<option value="${escHtml(w)}">${escHtml(w)}</option>`).join("");
+  }
+  document.getElementById("ordNotes").value = "";
+  document.getElementById("btnViewGrid").classList.toggle("active", orderViewMode === "grid");
+  document.getElementById("btnViewList").classList.toggle("active", orderViewMode === "list");
+  renderCompanyItemsForOrder();
+  document.getElementById("orderModal").classList.add("open");
+}
+function closeOrderModal() { document.getElementById("orderModal").classList.remove("open"); }
+
+function renderCompanyItemsForOrder() {
+  const company = document.getElementById("ordWarehouse").value;
+  const container = document.getElementById("ordItemsContainer");
+  const items = company ? (state.products || []).filter(pr => normAr(pr.company_name) === normAr(company)) : [];
+
+  if (items.length === 0) {
+    container.className = "items-list";
+    container.innerHTML = `<div style="font-size:12px;color:#64748b;margin-bottom:6px;">لا توجد أصناف مفعلة لهذه الجهة حالياً — يمكنك كتابة الأصناف والكميات يدوياً:</div><textarea id="ordManualFallback" rows="3" class="input" placeholder="مثال: الصنف × العدد + العرض"></textarea>`;
+    return;
+  }
+
+  container.className = (orderViewMode === "grid") ? "items-grid" : "items-list";
+
+  container.innerHTML = items.map((pr, i) => {
+    const avail = pr.has_quota ? pr.remaining_qty : pr.stock_qty;
+    const quotaLbl = pr.has_quota ? `حصتك: ${fmtInt(avail)} / ${fmtInt(pr.allocated_qty)}` : `المتاح: ${fmtInt(avail)}`;
+    const offerBadge = pr.offer_text
+      ? `<span class="offer-badge-prominent">🎁 العرض: ${escHtml(pr.offer_text)}</span>`
+      : `<span style="font-size:11px;color:#94a3b8;">بدون عرض حالياً</span>`;
+    const priceInfo = [];
+    if (pr.net_price) priceInfo.push(`نت: ${fmtInt(pr.net_price)}`);
+    if (pr.public_price) priceInfo.push(`عموم: ${fmtInt(pr.public_price)}`);
+
+    if (orderViewMode === "grid") {
+      const imgBox = pr.image_url
+        ? `<div class="prod-img-box"><img src="${escHtml(pr.image_url)}" alt="${escHtml(pr.item_name)}"></div>`
+        : `<div class="prod-img-box"><span style="font-size:32px;opacity:0.4;">💊</span></div>`;
+      return `<div class="item-card" id="ordCard_${i}">
+        <div>
+          ${imgBox}
+          <label style="display:flex;align-items:flex-start;gap:5px;margin:0;cursor:pointer;font-size:12.5px;font-weight:800;color:#0f172a;">
+            <input type="checkbox" class="ord-item-chk" data-idx="${i}" onchange="onOrderItemChange(${i})" style="margin-top:2px;">
+            <span>${escHtml(pr.item_name)}</span>
+          </label>
+          <div style="margin-top:3px;">${offerBadge}</div>
+          <div style="margin-top:4px;font-size:11px;color:#0369a1;font-weight:700;">${quotaLbl}</div>
+          ${priceInfo.length ? `<div style="font-size:10.5px;color:#64748b;margin-top:2px;">${priceInfo.join(" | ")}</div>` : ""}
+        </div>
+        <div class="item-inputs">
+          <input type="number" min="0" max="${Math.max(0, avail)}" id="ordQty_${i}" placeholder="العدد" oninput="onOrderQtyInput(${i})">
+          <input type="text" id="ordOffer_${i}" value="${escHtml(pr.offer_text || '')}" placeholder="العرض" oninput="onOrderItemChange(${i})">
+        </div>
+      </div>`;
+    } else {
+      const thumb = pr.image_url
+        ? `<div class="prod-thumb-sm"><img src="${escHtml(pr.image_url)}" alt="${escHtml(pr.item_name)}"></div>`
+        : `<div class="prod-thumb-sm"><span style="font-size:22px;opacity:0.4;">💊</span></div>`;
+      return `<div class="item-card" id="ordCard_${i}">
+        <div style="display:flex;gap:8px;align-items:center;">
+          ${thumb}
+          <div style="flex:1;min-width:0;">
+            <div class="item-top" style="margin-bottom:2px;">
+              <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:800;">
+                <input type="checkbox" class="ord-item-chk" data-idx="${i}" onchange="onOrderItemChange(${i})">
+                <span>${escHtml(pr.item_name)}</span>
+              </label>
+              <span class="quota-pill">${quotaLbl}</span>
+            </div>
+            <div class="item-meta" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              ${offerBadge}
+              ${priceInfo.length ? `<span style="font-size:11px;color:#64748b;">${priceInfo.join(" | ")}</span>` : ""}
+            </div>
+          </div>
+        </div>
+        <div class="item-inputs" style="margin-top:6px;">
+          <input type="number" min="0" max="${Math.max(0, avail)}" id="ordQty_${i}" placeholder="العدد (الكمية)" oninput="onOrderQtyInput(${i})">
+          <input type="text" id="ordOffer_${i}" value="${escHtml(pr.offer_text || '')}" placeholder="العرض (مثال: 10+1)" oninput="onOrderItemChange(${i})">
+        </div>
+      </div>`;
+    }
+  }).join("");
+}
+
+function onOrderQtyInput(i) { const qEl = document.getElementById("ordQty_" + i), cEl = document.querySelector(`.ord-item-chk[data-idx="${i}"]`); if (cEl) cEl.checked = (parseFloat(qEl.value || "0") > 0); onOrderItemChange(i); }
+function onOrderItemChange(i) { const card = document.getElementById("ordCard_" + i), cEl = document.querySelector(`.ord-item-chk[data-idx="${i}"]`); if (card && cEl) card.classList.toggle("selected", cEl.checked); }
+
+async function submitOrder(sendWhatsApp) {
+  if (currentOrderPharmIdx < 0) return;
+  const p = state.pharmacies[currentOrderPharmIdx], wh = document.getElementById("ordWarehouse").value, notes = document.getElementById("ordNotes").value.trim();
+  const companyItems = (state.products || []).filter(pr => normAr(pr.company_name) === normAr(wh)), orderLines = [], textParts = [];
+  if (companyItems.length > 0) {
+    companyItems.forEach((pr, i) => {
+      const chk = document.querySelector(`.ord-item-chk[data-idx="${i}"]`), qty = parseFloat(document.getElementById("ordQty_" + i)?.value || "0"), offer = (document.getElementById("ordOffer_" + i)?.value || "").trim(), avail = pr.has_quota ? pr.remaining_qty : pr.stock_qty;
+      if ((chk && chk.checked) || qty > 0) {
+        const finalQty = qty > 0 ? qty : 1;
+        if (finalQty > avail) { alert(`الكمية المطلوبة للصنف [${pr.item_name}] (${finalQty}) تتجاوز المتاح لك (${avail}).`); throw new Error("QUOTA_EXCEEDED"); }
+        orderLines.push({ item_name: pr.item_name, qty: finalQty, offer });
+        textParts.push(`• ${pr.item_name}: *${fmtInt(finalQty)}*` + (offer ? ` (عرض: ${offer})` : ""));
+      }
+    });
+  } else {
+    const man = (document.getElementById("ordManualFallback")?.value || "").trim(); if (man) textParts.push(man);
+  }
+  if (textParts.length === 0 && orderLines.length === 0) { alert("اختر صنفاً وأدخل العدد المطلوب أولاً"); return; }
+  const itemsText = textParts.join("\n"), ts = localIsoNow();
+  state.pendingOrders.push({ created_at: ts, region_name: p.region_name, pharmacy_name: p.pharmacy_name, warehouse_name: wh, items_text: itemsText, order_lines: orderLines, notes });
+  orderLines.forEach(ol => {
+    const prod = (state.products || []).find(pr => normAr(pr.company_name) === normAr(wh) && normAr(pr.item_name) === normAr(ol.item_name));
+    if (prod) { if (prod.has_quota) prod.remaining_qty = Math.max(0, prod.remaining_qty - ol.qty); else prod.stock_qty = Math.max(0, prod.stock_qty - ol.qty); }
+  });
+  if (!p.visited) modifyPharm(currentOrderPharmIdx, { visited: true, visit_timestamp: ts }, true); else { saveLocalCache(); renderList(); }
+  closeOrderModal();
+  if (navigator.onLine) await syncWithServer(false); else showToast("تم حفظ الطلبية وخصم الحصة محلياً");
+  if (sendWhatsApp) {
+    const msg = `📦 *طلبية جديدة — ${wh}*\n🏥 *الصيدلية:* ${p.pharmacy_name}\n📍 *المنطقة:* ${p.region_name}\n👤 *المندوب:* ${state.repName}\n🕒 *التوقيت:* ${ts}\n📋 *الأصناف والكميات والعروض:*\n${itemsText}` + (notes ? `\n📝 *ملاحظات:* ${notes}` : "");
+    window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+  }
+}
+
+window.addEventListener("online", () => { updateConnIndicator(); if (state.repName && (Object.keys(state.pendingMap).length > 0 || state.pendingOrders.length > 0)) syncWithServer(false); });
+window.addEventListener("offline", updateConnIndicator);
+
+document.getElementById("devIdTag").textContent = "Device ID: " + getDeviceId();
+if (loadLocalCache()) { document.getElementById("loginScreen").classList.add("hidden"); document.getElementById("appWrapper").classList.add("visible"); applyUiFromState(); if (navigator.onLine) syncWithServer(false); }
+</script>
+
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
