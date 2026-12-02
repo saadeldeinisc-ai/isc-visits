@@ -1,4 +1,4 @@
-const CACHE_NAME = 'isc-ziyarat-pwa-v8';
+const CACHE_NAME = 'isc-ziyarat-pwa-v9';
 const SHELL_FILES = [
   './',
   './index.html',

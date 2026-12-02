@@ -188,6 +188,21 @@
   }
   input, select, textarea { font-size: 16px; }
 
+
+  .status-readonly { margin-top: 8px; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 800; text-align: center; }
+  .status-readonly.act { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .status-readonly.inact { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .grp-tag { display:inline-block; background:#fef3c7; color:#92400e; border:1px solid #fcd34d; padding:1px 7px; border-radius:99px; font-size:11px; font-weight:800; margin-top:4px; }
+  .cart-box { background:#f0fdf4; border:2px solid #059669; border-radius:12px; padding:10px; margin-bottom:10px; }
+  .cart-title { display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:800; color:#065f46; margin-bottom:6px; }
+  .cart-line { display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:12px; padding:5px 0; border-bottom:1px dashed #a7f3d0; }
+  .cart-line:last-child { border-bottom:none; }
+  .cart-rm-btn { border:none; background:#fee2e2; color:#dc2626; border-radius:6px; padding:2px 7px; font-weight:900; cursor:pointer; font-size:11px; }
+  .invoice-total-bar { margin-top:8px; padding:8px 10px; background:#065f46; color:#fff; border-radius:8px; display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:900; }
+  .price-line { font-size:11px; font-weight:800; color:#0f172a; background:#e0f2fe; padding:2px 6px; border-radius:6px; display:inline-block; margin-top:3px; }
+  .stock-line { font-size:11px; font-weight:700; color:#0369a1; margin-top:3px; }
+  .qty-bon-labels { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:6px; font-size:10.5px; font-weight:800; color:#334155; text-align:center; }
+
 </style>
 </head>
 <body>
@@ -262,34 +277,53 @@
 
 <div class="modal-bg" id="orderModal">
   <div class="modal">
-    <h3>📦 إنشاء طلبية من أصناف الشركة / الوكالة</h3>
+    <h3 id="ordModalHeading">📍 زيارة الصيدلية وإنشاء طلبية</h3>
     <div class="field">
       <label>الصيدلية والمنطقة:</label>
       <input type="text" id="ordPharmTitle" class="input" readonly style="background:#f1f5f9;font-weight:800;">
     </div>
+
+    <!-- سلة الطلبية الموحدة (متعددة الشركات) وقيمة الفاتورة -->
+    <div class="cart-box" id="ordCartBox" style="display:none;">
+      <div class="cart-title">
+        <span>🛒 سلة الطلبية (<span id="ordCartCount">0</span> صنف)</span>
+        <button type="button" class="cart-rm-btn" onclick="clearOrderCart()">مسح السلة</button>
+      </div>
+      <div id="ordCartLines"></div>
+      <div class="invoice-total-bar">
+        <span>💰 قيمة الفاتورة (العدد × النت):</span>
+        <span id="ordGrandTotalLbl">0</span>
+      </div>
+    </div>
+
+    <!-- البحث الذكي واختيار الشركة -->
     <div class="field">
-      <label>اختر الشركة / الوكالة:</label>
+      <label>🔍 بحث ذكي عن أي صنف (من جميع الشركات):</label>
+      <input type="text" id="ordSmartSearch" class="input" placeholder="اكتب جزء من اسم الصنف أو الشركة..." oninput="renderCompanyItemsForOrder()">
+    </div>
+    <div class="field">
+      <label>تصفية حسب الشركة / الوكالة (يمكنك الإضافة من أكثر من شركة بنفس الطلبية):</label>
       <select id="ordWarehouse" class="select" onchange="renderCompanyItemsForOrder()"></select>
     </div>
     <div class="field">
       <div class="view-toggle-bar">
-        <label style="margin:0;">أصناف الجهة والعرض المتوفر حالياً:</label>
+        <label style="margin:0;">الأصناف (النت، العموم، المتبقي، العدد والبونص):</label>
         <div class="view-toggle-btns">
-          <button type="button" class="v-btn active" id="btnViewGrid" onclick="setOrderViewMode('grid')">⊞ شبكة مربعات</button>
+          <button type="button" class="v-btn active" id="btnViewGrid" onclick="setOrderViewMode('grid')">⊞ مربعات</button>
           <button type="button" class="v-btn" id="btnViewList" onclick="setOrderViewMode('list')">☰ قائمة</button>
         </div>
       </div>
       <div id="ordItemsContainer" class="items-grid"></div>
     </div>
     <div class="field">
-      <label>ملاحظات إضافية للطلبية (اختياري):</label>
-      <input type="text" id="ordNotes" class="input" placeholder="مثال: تسليم صباحي / نقدي">
+      <label>📝 ملاحظات الزيارة / الطلبية (إجباري كتابتها عند الخروج بدون طلبية):</label>
+      <input type="text" id="ordNotes" class="input" placeholder="مثال: تسليم صباحي — أو سبب عدم الشراء في حال لم تُسجّل طلبية">
     </div>
     <div class="modal-btns">
-      <button class="btn" style="background:#059669;" onclick="submitOrder(true)">📲 حفظ وإرسال للواتساب</button>
-      <button class="btn" style="background:#4f46e5;" onclick="submitOrder(false)">☁️ حفظ للسحابة فقط</button>
+      <button class="btn" style="background:#059669;" onclick="submitOrder(true)">📲 حفظ الطلبية وإرسال واتساب</button>
+      <button class="btn" style="background:#4f46e5;" onclick="submitOrder(false)">☁️ حفظ الطلبية للسحابة</button>
     </div>
-    <button class="btn" style="width:100%;margin-top:8px;background:#64748b;" onclick="closeOrderModal()">إلغاء</button>
+    <button class="btn" style="width:100%;margin-top:8px;background:#d97706;" onclick="finishVisitWithoutOrder()">📝 إنهاء الزيارة بدون طلبية (حفظ الملاحظة)</button>
   </div>
 </div>
 
@@ -304,7 +338,7 @@ let state = {
   repName: "", password: "", activationCode: "",
   settings: { warehouse_name: "", active_month: "2026-12", daily_message: "", warehouses: [] },
   repConfig: { lock_mode: "lock", allow_add: false, require_gps: true },
-  schedules: {}, pharmacies: [], products: [], pendingMap: {}, pendingOrders: [], serverTime: "", clockTampered: false
+  schedules: {}, pharmacies: [], products: [], pendingMap: {}, pendingOrders: [], serverTime: "", clockTampered: false, nextOrderId: 1
 };
 
 function getDeviceId() {
@@ -379,6 +413,8 @@ async function syncWithServer(isLogin) {
     state.pharmacies = data.pharmacies || [];
     state.products = data.products || [];
     state.serverTime = data.server_time || "";
+    if (data.next_order_id) state.nextOrderId = Number(data.next_order_id);
+    window._lastAssignedOrderIds = Array.isArray(data.assigned_order_ids) ? data.assigned_order_ids : [];
     state.clockTampered = checkClockTampering(state.serverTime);
     state.pendingMap = {}; state.pendingOrders = [];
     saveLocalCache(); applyUiFromState();
@@ -465,8 +501,11 @@ function renderList() {
     return `<div class="p-card ${p.is_active ? 'active' : ''} ${isDirty ? 'dirty' : ''}">
       <div class="p-head"><div class="p-name-wrap"><div class="p-name">${escHtml(p.pharmacy_name)}</div><button class="edit-name-btn" onclick="editPharmName(${idx})">✏️ تعديل الاسم</button></div><div class="p-reg">${escHtml(p.region_name)}</div></div>
       ${p.address ? `<div class="p-addr">${escHtml(p.address)}</div>` : ''}
-      <div class="visit-order-row"><button class="visit-btn ${p.visited ? 'visited' : ''}" onclick="toggleVisit(${idx})">${p.visited ? `✔ تمت الزيارة (${escHtml(p.visit_timestamp || '')})` : `📍 تسجيل زيارة اليوم`}</button><button class="order-btn" onclick="openOrderModal(${idx})">📦 إنشاء طلبية</button></div>
-      <div class="row-toggles"><button class="tog-btn ${p.is_active ? 'on-act' : ''}" onclick="modifyPharm(${idx}, {is_active: true}, true)">✔ مفعل</button><button class="tog-btn ${!p.is_active ? 'on-inact' : ''}" onclick="modifyPharm(${idx}, {is_active: false}, false)">✘ غير مفعل</button></div>
+      ${p.group_name ? `<div class="grp-tag">🔗 مجموعة: ${escHtml(p.group_name)}</div>` : ''}
+      <div class="visit-order-row" style="grid-template-columns:1fr;">
+        <button class="visit-btn ${p.visited ? 'visited' : ''}" style="font-size:14.5px;padding:11px;" onclick="openOrderModal(${idx})">${p.visited ? `✔ تمت الزيارة (${escHtml(p.visit_timestamp || '')}) — فتح لطلبية أو تعديل` : `📍 تسجيل زيارة / إنشاء طلبية`}</button>
+      </div>
+      <div class="status-readonly ${p.is_active ? 'act' : 'inact'}">${p.is_active ? '✔ مفعل تلقائياً (بطلبية)' : '○ غير مفعل (يتفعّل تلقائياً عند إنشاء طلبية)'}</div>
       <div class="tier-row"><button class="tier-btn ${p.tier === 'A+' ? 'sel' : ''}" onclick="modifyPharm(${idx}, {tier: 'A+'}, false)">A+</button><button class="tier-btn ${p.tier === 'A' ? 'sel' : ''}" onclick="modifyPharm(${idx}, {tier: 'A'}, false)">A</button><button class="tier-btn ${p.tier === 'B' ? 'sel' : ''}" onclick="modifyPharm(${idx}, {tier: 'B'}, false)">B</button><button class="tier-btn ${p.tier === 'C' ? 'sel-c' : ''}" onclick="modifyPharm(${idx}, {tier: 'C'}, false)">C</button></div>
       <input type="text" class="note-input" value="${escHtml(p.notes || '')}" placeholder="ملاحظات الزيارة..." onchange="modifyPharm(${idx}, {notes: this.value}, false)">
       <div class="meta-foot"><span class="pending-tag">${isDirty ? '● محفوظ محلياً (بانتظار المزامنة)' : '✓ متزامن'}</span><span style="direction:ltr;">${escHtml(p.visit_timestamp || p.server_updated_at || '')}</span></div>
@@ -494,6 +533,7 @@ function modifyPharm(idx, changes, captureGps) {
 }
 
 let orderViewMode = localStorage.getItem("ISC_ORD_VIEW") || "grid";
+let orderCart = {}; // key: company||item -> { company_name, item_name, net_price, public_price, qty, bonus, avail }
 
 function setOrderViewMode(mode) {
   orderViewMode = mode;
@@ -503,131 +543,265 @@ function setOrderViewMode(mode) {
   renderCompanyItemsForOrder();
 }
 
+function getCartKey(c, i) { return normAr(c) + "||" + normAr(i); }
+
 function openOrderModal(idx) {
-  currentOrderPharmIdx = idx; const p = state.pharmacies[idx];
+  currentOrderPharmIdx = idx;
+  orderCart = {};
+  const p = state.pharmacies[idx];
   document.getElementById("ordPharmTitle").value = `${p.pharmacy_name} — (${p.region_name})`;
+  document.getElementById("ordSmartSearch").value = "";
   const prodCompanies = [...new Set((state.products || []).map(x => x.company_name).filter(Boolean))];
   const whList = (state.settings.warehouses && state.settings.warehouses.length > 0) ? state.settings.warehouses : [];
   const allOpts = [...new Set([...whList, ...prodCompanies])];
   const sel = document.getElementById("ordWarehouse");
-  if (allOpts.length === 0) {
-    sel.innerHTML = `<option value="">— لا توجد شركات أو وكالات مفعلة حالياً —</option>`;
-  } else {
-    sel.innerHTML = allOpts.map(w => `<option value="${escHtml(w)}">${escHtml(w)}</option>`).join("");
-  }
-  document.getElementById("ordNotes").value = "";
+  sel.innerHTML = `<option value="ALL">🌐 كل الشركات والوكالات (${fmtInt((state.products || []).length)} صنف)</option>` +
+    allOpts.map(w => `<option value="${escHtml(w)}">${escHtml(w)}</option>`).join("");
+  document.getElementById("ordNotes").value = p.notes || "";
   document.getElementById("btnViewGrid").classList.toggle("active", orderViewMode === "grid");
   document.getElementById("btnViewList").classList.toggle("active", orderViewMode === "list");
+  renderOrderCart();
   renderCompanyItemsForOrder();
   document.getElementById("orderModal").classList.add("open");
 }
-function closeOrderModal() { document.getElementById("orderModal").classList.remove("open"); }
+
+function closeOrderModalForce() {
+  document.getElementById("orderModal").classList.remove("open");
+  orderCart = {};
+}
+
+function finishVisitWithoutOrder() {
+  if (currentOrderPharmIdx < 0) return;
+  const noteVal = (document.getElementById("ordNotes").value || "").trim();
+  if (!noteVal) {
+    alert("⚠️ لا يمكنك الخروج من الصيدلية بدون إنشاء طلبية إلا بعد كتابة ملاحظة توضح السبب!");
+    document.getElementById("ordNotes").focus();
+    return;
+  }
+  const ts = localIsoNow();
+  modifyPharm(currentOrderPharmIdx, { visited: true, visit_timestamp: ts, notes: noteVal }, true);
+  closeOrderModalForce();
+  showToast("✔ تم تسجيل الزيارة مع الملاحظة بنجاح");
+}
+
+function clearOrderCart() {
+  orderCart = {};
+  renderOrderCart();
+  renderCompanyItemsForOrder();
+}
+
+function removeFromCart(key) {
+  delete orderCart[key];
+  renderOrderCart();
+  renderCompanyItemsForOrder();
+}
+
+function updateCartFromInputs(key, company, item, netP, pubP, avail, qtyVal, bonusVal) {
+  const qty = Math.max(0, parseFloat(qtyVal || "0") || 0);
+  const bonus = Math.max(0, parseFloat(bonusVal || "0") || 0);
+  if (qty + bonus > avail && avail >= 0) {
+    showToast(`⚠️ تنبيه: مجموع العدد والبونص (${fmtInt(qty + bonus)}) يتجاوز المتاح (${fmtInt(avail)})`);
+  }
+  if (qty > 0 || bonus > 0) {
+    orderCart[key] = { company_name: company, item_name: item, net_price: netP, public_price: pubP, qty, bonus, avail };
+  } else {
+    delete orderCart[key];
+  }
+  const card = document.querySelector(`.item-card[data-key="${CSS.escape(key)}"]`);
+  if (card) card.classList.toggle("selected", Boolean(orderCart[key]));
+  renderOrderCart();
+}
+
+function renderOrderCart() {
+  const box = document.getElementById("ordCartBox");
+  const lines = Object.entries(orderCart);
+  if (lines.length === 0) {
+    box.style.display = "none";
+    return;
+  }
+  box.style.display = "block";
+  document.getElementById("ordCartCount").textContent = fmtInt(lines.length);
+  let grandTotal = 0;
+  document.getElementById("ordCartLines").innerHTML = lines.map(([k, it]) => {
+    const val = it.qty * it.net_price;
+    grandTotal += val;
+    return `<div class="cart-line">
+      <div style="flex:1;">
+        <b>${escHtml(it.item_name)}</b> <span style="font-size:10.5px;color:#64748b;">(${escHtml(it.company_name)})</span>
+        <div style="font-size:11px;color:#065f46;font-weight:700;">العدد: ${fmtInt(it.qty)} | البونص: ${fmtInt(it.bonus)} | القيمة: ${fmtInt(val)}</div>
+      </div>
+      <button type="button" class="cart-rm-btn" onclick="removeFromCart('${escHtml(k)}')">✕</button>
+    </div>`;
+  }).join("");
+  document.getElementById("ordGrandTotalLbl").textContent = fmtInt(grandTotal);
+}
 
 function renderCompanyItemsForOrder() {
-  const company = document.getElementById("ordWarehouse").value;
+  const company = document.getElementById("ordWarehouse").value || "ALL";
+  const q = normAr(document.getElementById("ordSmartSearch").value || "");
   const container = document.getElementById("ordItemsContainer");
-  const items = company ? (state.products || []).filter(pr => normAr(pr.company_name) === normAr(company)) : [];
+
+  const items = (state.products || []).filter(pr => {
+    if (company !== "ALL" && normAr(pr.company_name) !== normAr(company)) return false;
+    if (q && !normAr(pr.item_name + " " + pr.company_name).includes(q)) return false;
+    return true;
+  });
 
   if (items.length === 0) {
     container.className = "items-list";
-    container.innerHTML = `<div style="font-size:12px;color:#64748b;margin-bottom:6px;">لا توجد أصناف مفعلة لهذه الجهة حالياً — يمكنك كتابة الأصناف والكميات يدوياً:</div><textarea id="ordManualFallback" rows="3" class="input" placeholder="مثال: الصنف × العدد + العرض"></textarea>`;
+    container.innerHTML = `<div style="font-size:12.5px;color:#64748b;padding:12px;text-align:center;">لا توجد أصناف مطابقة للبحث أو الشركة المختارة.</div>`;
     return;
   }
 
   container.className = (orderViewMode === "grid") ? "items-grid" : "items-list";
 
-  container.innerHTML = items.map((pr, i) => {
-    const avail = pr.has_quota ? pr.remaining_qty : pr.stock_qty;
-    const quotaLbl = pr.has_quota ? `حصتك: ${fmtInt(avail)} / ${fmtInt(pr.allocated_qty)}` : `المتاح: ${fmtInt(avail)}`;
-    const offerBadge = pr.offer_text
-      ? `<span class="offer-badge-prominent">🎁 العرض: ${escHtml(pr.offer_text)}</span>`
-      : `<span style="font-size:11px;color:#94a3b8;">بدون عرض حالياً</span>`;
-    const priceInfo = [];
-    if (pr.net_price) priceInfo.push(`نت: ${fmtInt(pr.net_price)}`);
-    if (pr.public_price) priceInfo.push(`عموم: ${fmtInt(pr.public_price)}`);
+  container.innerHTML = items.map((pr) => {
+    const key = getCartKey(pr.company_name, pr.item_name);
+    const inCart = orderCart[key];
+    const qVal = inCart && inCart.qty > 0 ? inCart.qty : "";
+    const bVal = inCart && inCart.bonus > 0 ? inCart.bonus : "";
+    const avail = pr.has_quota ? Math.min(pr.remaining_qty, pr.stock_qty) : pr.stock_qty;
+    const stockLbl = pr.has_quota
+      ? `المتبقي بالمستودع: ${fmtInt(pr.stock_qty)} | حصتك: ${fmtInt(pr.remaining_qty)}`
+      : `المتبقي بالمستودع: ${fmtInt(pr.stock_qty)}`;
+    const priceHtml = `<div class="price-line">نت: ${fmtInt(pr.net_price || 0)} | عموم: ${fmtInt(pr.public_price || 0)}</div>`;
+    const offerBadge = pr.offer_text ? `<span class="offer-badge-prominent">🎁 عرض: ${escHtml(pr.offer_text)}</span>` : "";
+
+    const safeC = escHtml(pr.company_name).replace(/'/g, "\'");
+    const safeI = escHtml(pr.item_name).replace(/'/g, "\'");
+    const safeK = escHtml(key).replace(/'/g, "\'");
+    const onInp = `updateCartFromInputs('${safeK}','${safeC}','${safeI}',${Number(pr.net_price||0)},${Number(pr.public_price||0)},${Number(avail||0)}, this.parentElement.querySelector('.q-inp').value, this.parentElement.querySelector('.b-inp').value)`;
 
     if (orderViewMode === "grid") {
       const imgBox = pr.image_url
         ? `<div class="prod-img-box"><img src="${escHtml(pr.image_url)}" alt="${escHtml(pr.item_name)}"></div>`
-        : `<div class="prod-img-box"><span style="font-size:32px;opacity:0.4;">💊</span></div>`;
-      return `<div class="item-card" id="ordCard_${i}">
+        : `<div class="prod-img-box"><span style="font-size:30px;opacity:0.4;">💊</span></div>`;
+      return `<div class="item-card ${inCart ? 'selected' : ''}" data-key="${escHtml(key)}">
         <div>
           ${imgBox}
-          <label style="display:flex;align-items:flex-start;gap:5px;margin:0;cursor:pointer;font-size:12.5px;font-weight:800;color:#0f172a;">
-            <input type="checkbox" class="ord-item-chk" data-idx="${i}" onchange="onOrderItemChange(${i})" style="margin-top:2px;">
-            <span>${escHtml(pr.item_name)}</span>
-          </label>
-          <div style="margin-top:3px;">${offerBadge}</div>
-          <div style="margin-top:4px;font-size:11px;color:#0369a1;font-weight:700;">${quotaLbl}</div>
-          ${priceInfo.length ? `<div style="font-size:10.5px;color:#64748b;margin-top:2px;">${priceInfo.join(" | ")}</div>` : ""}
+          <div style="font-size:12.5px;font-weight:800;color:#0f172a;">${escHtml(pr.item_name)}</div>
+          <div style="font-size:10.5px;color:#64748b;">${escHtml(pr.company_name)}</div>
+          ${priceHtml}
+          ${offerBadge ? `<div>${offerBadge}</div>` : ""}
+          <div class="stock-line">${stockLbl}</div>
         </div>
-        <div class="item-inputs">
-          <input type="number" min="0" max="${Math.max(0, avail)}" id="ordQty_${i}" placeholder="العدد" oninput="onOrderQtyInput(${i})">
-          <input type="text" id="ordOffer_${i}" value="${escHtml(pr.offer_text || '')}" placeholder="العرض" oninput="onOrderItemChange(${i})">
+        <div>
+          <div class="qty-bon-labels"><span>العدد</span><span>البونص</span></div>
+          <div class="item-inputs" style="margin-top:2px;">
+            <input type="number" min="0" class="q-inp" value="${qVal}" placeholder="0" oninput="${onInp}">
+            <input type="number" min="0" class="b-inp" value="${bVal}" placeholder="0" oninput="${onInp}">
+          </div>
         </div>
       </div>`;
     } else {
       const thumb = pr.image_url
         ? `<div class="prod-thumb-sm"><img src="${escHtml(pr.image_url)}" alt="${escHtml(pr.item_name)}"></div>`
         : `<div class="prod-thumb-sm"><span style="font-size:22px;opacity:0.4;">💊</span></div>`;
-      return `<div class="item-card" id="ordCard_${i}">
+      return `<div class="item-card ${inCart ? 'selected' : ''}" data-key="${escHtml(key)}">
         <div style="display:flex;gap:8px;align-items:center;">
           ${thumb}
           <div style="flex:1;min-width:0;">
-            <div class="item-top" style="margin-bottom:2px;">
-              <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:800;">
-                <input type="checkbox" class="ord-item-chk" data-idx="${i}" onchange="onOrderItemChange(${i})">
-                <span>${escHtml(pr.item_name)}</span>
-              </label>
-              <span class="quota-pill">${quotaLbl}</span>
-            </div>
-            <div class="item-meta" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              ${offerBadge}
-              ${priceInfo.length ? `<span style="font-size:11px;color:#64748b;">${priceInfo.join(" | ")}</span>` : ""}
-            </div>
+            <div style="font-weight:800;color:#0f172a;font-size:13.5px;">${escHtml(pr.item_name)} <span style="font-size:11px;color:#64748b;font-weight:600;">(${escHtml(pr.company_name)})</span></div>
+            ${priceHtml} ${offerBadge}
+            <div class="stock-line">${stockLbl}</div>
           </div>
         </div>
-        <div class="item-inputs" style="margin-top:6px;">
-          <input type="number" min="0" max="${Math.max(0, avail)}" id="ordQty_${i}" placeholder="العدد (الكمية)" oninput="onOrderQtyInput(${i})">
-          <input type="text" id="ordOffer_${i}" value="${escHtml(pr.offer_text || '')}" placeholder="العرض (مثال: 10+1)" oninput="onOrderItemChange(${i})">
+        <div class="qty-bon-labels"><span>العدد</span><span>البونص</span></div>
+        <div class="item-inputs" style="margin-top:2px;">
+          <input type="number" min="0" class="q-inp" value="${qVal}" placeholder="العدد" oninput="${onInp}">
+          <input type="number" min="0" class="b-inp" value="${bVal}" placeholder="البونص" oninput="${onInp}">
         </div>
       </div>`;
     }
   }).join("");
 }
 
-function onOrderQtyInput(i) { const qEl = document.getElementById("ordQty_" + i), cEl = document.querySelector(`.ord-item-chk[data-idx="${i}"]`); if (cEl) cEl.checked = (parseFloat(qEl.value || "0") > 0); onOrderItemChange(i); }
-function onOrderItemChange(i) { const card = document.getElementById("ordCard_" + i), cEl = document.querySelector(`.ord-item-chk[data-idx="${i}"]`); if (card && cEl) card.classList.toggle("selected", cEl.checked); }
-
 async function submitOrder(sendWhatsApp) {
   if (currentOrderPharmIdx < 0) return;
-  const p = state.pharmacies[currentOrderPharmIdx], wh = document.getElementById("ordWarehouse").value, notes = document.getElementById("ordNotes").value.trim();
-  const companyItems = (state.products || []).filter(pr => normAr(pr.company_name) === normAr(wh)), orderLines = [], textParts = [];
-  if (companyItems.length > 0) {
-    companyItems.forEach((pr, i) => {
-      const chk = document.querySelector(`.ord-item-chk[data-idx="${i}"]`), qty = parseFloat(document.getElementById("ordQty_" + i)?.value || "0"), offer = (document.getElementById("ordOffer_" + i)?.value || "").trim(), avail = pr.has_quota ? pr.remaining_qty : pr.stock_qty;
-      if ((chk && chk.checked) || qty > 0) {
-        const finalQty = qty > 0 ? qty : 1;
-        if (finalQty > avail) { alert(`الكمية المطلوبة للصنف [${pr.item_name}] (${finalQty}) تتجاوز المتاح لك (${avail}).`); throw new Error("QUOTA_EXCEEDED"); }
-        orderLines.push({ item_name: pr.item_name, qty: finalQty, offer });
-        textParts.push(`• ${pr.item_name}: *${fmtInt(finalQty)}*` + (offer ? ` (عرض: ${offer})` : ""));
+  const p = state.pharmacies[currentOrderPharmIdx];
+  const notes = (document.getElementById("ordNotes").value || "").trim();
+  const orderLines = Object.values(orderCart);
+  if (orderLines.length === 0) {
+    alert("أدخل العدد أو البونص لصنف واحد على الأقل أولاً!");
+    return;
+  }
+
+  for (const ol of orderLines) {
+    if (ol.qty + ol.bonus > ol.avail) {
+      alert(`مجموع العدد والبونص للصنف [${ol.item_name}] (${fmtInt(ol.qty + ol.bonus)}) يتجاوز المتاح (${fmtInt(ol.avail)}).`);
+      return;
+    }
+  }
+
+  let grandTotal = 0;
+  const companiesUsed = [...new Set(orderLines.map(x => x.company_name).filter(Boolean))];
+  const whLabel = companiesUsed.length === 1 ? companiesUsed[0] : "متعدد الشركات";
+  const textParts = orderLines.map(ol => {
+    grandTotal += (ol.qty * ol.net_price);
+    return `• ${ol.item_name} — العدد: *${fmtInt(ol.qty)}* | البونص: *${fmtInt(ol.bonus)}*`;
+  });
+
+  const itemsText = textParts.join("
+");
+  const ts = localIsoNow();
+
+  state.pendingOrders.push({
+    created_at: ts,
+    region_name: p.region_name,
+    pharmacy_name: p.pharmacy_name,
+    warehouse_name: whLabel,
+    items_text: itemsText,
+    order_lines: orderLines,
+    total_amount: grandTotal,
+    notes: notes
+  });
+
+  // خصم الرصيد العام وحصة المندوب محلياً
+  orderLines.forEach(ol => {
+    const totalOut = ol.qty + ol.bonus;
+    const prod = (state.products || []).find(pr => normAr(pr.company_name) === normAr(ol.company_name) && normAr(pr.item_name) === normAr(ol.item_name));
+    if (prod) {
+      prod.stock_qty = Math.max(0, Number(prod.stock_qty || 0) - totalOut);
+      if (prod.has_quota) prod.remaining_qty = Math.max(0, Number(prod.remaining_qty || 0) - totalOut);
+    }
+  });
+
+  // تفعيل الصيدلية تلقائياً + جميع الصيدليات المرتبطة بمجموعتها محلياً
+  const grpNorm = normAr(p.group_name || "");
+  if (grpNorm) {
+    state.pharmacies.forEach((op, oIdx) => {
+      if (oIdx !== currentOrderPharmIdx && normAr(op.group_name || "") === grpNorm) {
+        op.is_active = true;
       }
     });
-  } else {
-    const man = (document.getElementById("ordManualFallback")?.value || "").trim(); if (man) textParts.push(man);
   }
-  if (textParts.length === 0 && orderLines.length === 0) { alert("اختر صنفاً وأدخل العدد المطلوب أولاً"); return; }
-  const itemsText = textParts.join("\n"), ts = localIsoNow();
-  state.pendingOrders.push({ created_at: ts, region_name: p.region_name, pharmacy_name: p.pharmacy_name, warehouse_name: wh, items_text: itemsText, order_lines: orderLines, notes });
-  orderLines.forEach(ol => {
-    const prod = (state.products || []).find(pr => normAr(pr.company_name) === normAr(wh) && normAr(pr.item_name) === normAr(ol.item_name));
-    if (prod) { if (prod.has_quota) prod.remaining_qty = Math.max(0, prod.remaining_qty - ol.qty); else prod.stock_qty = Math.max(0, prod.stock_qty - ol.qty); }
-  });
-  if (!p.visited) modifyPharm(currentOrderPharmIdx, { visited: true, visit_timestamp: ts }, true); else { saveLocalCache(); renderList(); }
-  closeOrderModal();
-  if (navigator.onLine) await syncWithServer(false); else showToast("تم حفظ الطلبية وخصم الحصة محلياً");
+  modifyPharm(currentOrderPharmIdx, { is_active: true, visited: true, visit_timestamp: ts, notes: notes || p.notes }, true);
+  closeOrderModalForce();
+
+  let finalOrderNum = state.nextOrderId || 1;
+  state.nextOrderId = finalOrderNum + 1;
+  saveLocalCache();
+
+  if (navigator.onLine) {
+    window._lastAssignedOrderIds = [];
+    await syncWithServer(false);
+    if (window._lastAssignedOrderIds && window._lastAssignedOrderIds.length > 0) {
+      finalOrderNum = window._lastAssignedOrderIds[window._lastAssignedOrderIds.length - 1];
+    }
+  } else {
+    showToast("تم حفظ الطلبية وتفعيل الصيدلية محلياً");
+  }
+
   if (sendWhatsApp) {
-    const msg = `📦 *طلبية جديدة — ${wh}*\n🏥 *الصيدلية:* ${p.pharmacy_name}\n📍 *المنطقة:* ${p.region_name}\n👤 *المندوب:* ${state.repName}\n🕒 *التوقيت:* ${ts}\n📋 *الأصناف والكميات والعروض:*\n${itemsText}` + (notes ? `\n📝 *ملاحظات:* ${notes}` : "");
+    const msg = `📋 *طلبية رقم: ${fmtInt(finalOrderNum)}*
+🏥 *الصيدلية:* ${p.pharmacy_name}
+📍 *المنطقة:* ${p.region_name}
+👤 *المندوب:* ${state.repName}
+🕒 *التوقيت:* ${ts}
+📦 *الأصناف المطلوبة:*
+${itemsText}
+💰 *قيمة الفاتورة:* *${fmtInt(grandTotal)}*` + (notes ? `
+📝 *ملاحظات:* ${notes}` : "");
     window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
   }
 }
