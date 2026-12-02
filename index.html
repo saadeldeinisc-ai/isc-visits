@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+﻿﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -781,27 +781,34 @@ async function submitOrder(sendWhatsApp) {
   state.nextOrderId = finalOrderNum + 1;
   saveLocalCache();
 
+  if (sendWhatsApp) {
+    // حفظ محلي وإرسال واتساب فقط بدون مزامنة سحابية تلقائية
+    showToast("تم حفظ الطلبية محلياً وجاري فتح واتساب...");
+    const E_BOX = "\u{1F4E6}";
+    const E_HOSP = "\u{1F3E5}";
+    const E_PIN = "\u{1F4CD}";
+    const E_USER = "\u{1F464}";
+    const E_CLK = "\u{1F552}";
+    const E_LIST = "\u{1F4CB}";
+    const E_MONEY = "\u{1F4B0}";
+    const E_NOTE = "\u{1F4DD}";
+    const msg = `${E_BOX} *طلبية رقم: ${fmtInt(finalOrderNum)}*\n` +
+      `${E_HOSP} *الصيدلية:* ${p.pharmacy_name}\n` +
+      `${E_PIN} *المنطقة:* ${p.region_name}\n` +
+      `${E_USER} *المندوب:* ${state.repName}\n` +
+      `${E_CLK} *التوقيت:* ${ts}\n` +
+      `${E_LIST} *الأصناف المطلوبة:*\n${itemsText}\n` +
+      `${E_MONEY} *قيمة الفاتورة:* *${fmtInt(grandTotal)}*` +
+      (notes ? `\n${E_NOTE} *ملاحظات:* ${notes}` : "");
+    window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    return;
+  }
+
   if (navigator.onLine) {
     window._lastAssignedOrderIds = [];
     await syncWithServer(false);
-    if (window._lastAssignedOrderIds && window._lastAssignedOrderIds.length > 0) {
-      finalOrderNum = window._lastAssignedOrderIds[window._lastAssignedOrderIds.length - 1];
-    }
   } else {
     showToast("تم حفظ الطلبية وتفعيل الصيدلية محلياً");
-  }
-
-  if (sendWhatsApp) {
-    const msg = `📋 *طلبية رقم: ${fmtInt(finalOrderNum)}*
-🏥 *الصيدلية:* ${p.pharmacy_name}
-📍 *المنطقة:* ${p.region_name}
-👤 *المندوب:* ${state.repName}
-🕒 *التوقيت:* ${ts}
-📦 *الأصناف المطلوبة:*
-${itemsText}
-💰 *قيمة الفاتورة:* *${fmtInt(grandTotal)}*` + (notes ? `
-📝 *ملاحظات:* ${notes}` : "");
-    window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
   }
 }
 
