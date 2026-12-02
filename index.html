@@ -667,9 +667,9 @@ function renderCompanyItemsForOrder() {
     const priceHtml = `<div class="price-line">نت: ${fmtInt(pr.net_price || 0)} | عموم: ${fmtInt(pr.public_price || 0)}</div>`;
     const offerBadge = pr.offer_text ? `<span class="offer-badge-prominent">🎁 عرض: ${escHtml(pr.offer_text)}</span>` : "";
 
-    const safeC = escHtml(pr.company_name).replace(/'/g, "\'");
-    const safeI = escHtml(pr.item_name).replace(/'/g, "\'");
-    const safeK = escHtml(key).replace(/'/g, "\'");
+    const safeC = escHtml(pr.company_name).replace(/'/g, "\\'");
+    const safeI = escHtml(pr.item_name).replace(/'/g, "\\'");
+    const safeK = escHtml(key).replace(/'/g, "\\'");
     const onInp = `updateCartFromInputs('${safeK}','${safeC}','${safeI}',${Number(pr.net_price||0)},${Number(pr.public_price||0)},${Number(avail||0)}, this.parentElement.querySelector('.q-inp').value, this.parentElement.querySelector('.b-inp').value)`;
 
     if (orderViewMode === "grid") {
@@ -741,8 +741,7 @@ async function submitOrder(sendWhatsApp) {
     return `• ${ol.item_name} — العدد: *${fmtInt(ol.qty)}* | البونص: *${fmtInt(ol.bonus)}*`;
   });
 
-  const itemsText = textParts.join("
-");
+  const itemsText = textParts.join("\n");
   const ts = localIsoNow();
 
   state.pendingOrders.push({
